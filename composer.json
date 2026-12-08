@@ -8,6 +8,11 @@
             "Dots\\": "library/Dots/"
         }
     },
+    "autoload-dev": {
+        "psr-4": {
+            "Dotsplatform\\Blacklist\\Tests\\": "tests/"
+        }
+    },
     "authors": [
         {
             "name": "Oleksandr Polosmak",
@@ -15,7 +20,7 @@
         }
     ],
     "require": {
-        "php" : "^8.2",
+        "php": "^8.2",
         "ext-json": "*",
         "guzzlehttp/guzzle": "^7.2",
         "illuminate/support": "*",
@@ -23,7 +28,8 @@
     },
     "require-dev": {
         "phpstan/phpstan": "^1.2",
-        "eduarguz/shift-php-cs": "^3.0"
+        "eduarguz/shift-php-cs": "^3.0",
+        "phpunit/phpunit": "^11.5"
     },
     "scripts": {
         "init-pre-commit": [
