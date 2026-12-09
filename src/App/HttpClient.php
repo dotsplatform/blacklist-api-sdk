@@ -17,6 +17,16 @@ abstract class HttpClient
 {
     private const INTERNAL_GATEWAY_TOKEN_HEADER = 'X-Internal-Gateway-Token';
 
+    /*
+     * Without a timeout Guzzle waits for the blacklist service forever: a hung connection or gateway would hold the
+     * caller's request or job until its Lambda limit. Defaults are used when the consumer's config has no value
+     * (a published config/blacklist-api-sdk.php from an older SDK version does not have these keys). Same values as
+     * verification's SharedConnectionBlacklistHttpClient.
+     */
+    private const DEFAULT_CONNECT_TIMEOUT_SECONDS = 2.0;
+
+    private const DEFAULT_TIMEOUT_SECONDS = 5.0;
+
     protected string $serviceHost;
 
     protected string $gatewayToken;
@@ -45,6 +55,8 @@ abstract class HttpClient
             $this->client = new GuzzleClient(
                 [
                     'base_uri' => $this->serviceHost,
+                    'connect_timeout' => $this->getConnectTimeoutSeconds(),
+                    'timeout' => $this->getTimeoutSeconds(),
                     'headers' => [
                         'Accept' => 'application/json',
                         self::INTERNAL_GATEWAY_TOKEN_HEADER => $this->gatewayToken,
@@ -54,6 +66,40 @@ abstract class HttpClient
         }
 
         return $this->client;
+    }
+
+    private function getConnectTimeoutSeconds(): float
+    {
+        return $this->getSecondsConfig(
+            'blacklist-api-sdk.blacklist-server.connect_timeout_seconds',
+            self::DEFAULT_CONNECT_TIMEOUT_SECONDS,
+        );
+    }
+
+    private function getTimeoutSeconds(): float
+    {
+        return $this->getSecondsConfig(
+            'blacklist-api-sdk.blacklist-server.timeout_seconds',
+            self::DEFAULT_TIMEOUT_SECONDS,
+        );
+    }
+
+    /**
+     * Zero means "no timeout" for Guzzle, so a missing, empty or non-positive value falls back to the default.
+     */
+    private function getSecondsConfig(string $key, float $defaultSeconds): float
+    {
+        $configuredSeconds = config($key);
+        if (!is_numeric($configuredSeconds)) {
+            return $defaultSeconds;
+        }
+
+        $seconds = (float) $configuredSeconds;
+        if ($seconds <= 0) {
+            return $defaultSeconds;
+        }
+
+        return $seconds;
     }
 
     protected function get(string $uri, array $params = []): array
